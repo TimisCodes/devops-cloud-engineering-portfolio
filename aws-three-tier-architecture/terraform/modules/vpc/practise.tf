@@ -78,11 +78,31 @@ resource "aws_eip" "nat" {
     count = length(var.availability_zones)
     domain = "vpc" 
 
-    depends_on = [aws_internet_gateway.main.id]
+    depends_on = [aws_internet_gateway.main]
 
     tag = {
         Name = "${var.project_name}-${var.environment}-nat-${count.index + 1}"
     }
 
+}
 
+resource "aws_nat_gateway" "main" {
+    vpc_id = aws_vpc.main.id 
+    allocation_id = aws_eip.nat[count.index].id
+    subnet_id = aws_subnet.public[count.index].id 
+}
+
+resource "aws_route_table" "public" {
+    vpc_id = aws_vpc.main.id 
+
+    route = {
+        cidr_block = "0.0.0.0/0"
+        gateway_id = aws_internet_gateway.igw.id
+    }
+}
+
+resource "aws_route_table_assiociation" "public" {
+    count = length(var.availability_zones)
+    subnet_id = aws_subnet.public[count.index].id
+    route_table_id = aws_route_table.public.id
 }
