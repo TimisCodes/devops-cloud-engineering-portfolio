@@ -87,6 +87,7 @@ resource "aws_eip" "nat" {
 }
 
 resource "aws_nat_gateway" "main" {
+    count = length(var.availability_zones)
     vpc_id = aws_vpc.main.id 
     allocation_id = aws_eip.nat[count.index].id
     subnet_id = aws_subnet.public[count.index].id 
@@ -95,7 +96,7 @@ resource "aws_nat_gateway" "main" {
 resource "aws_route_table" "public" {
     vpc_id = aws_vpc.main.id 
 
-    route = {
+    route {
         cidr_block = "0.0.0.0/0"
         gateway_id = aws_internet_gateway.igw.id
     }
@@ -105,4 +106,49 @@ resource "aws_route_table_assiociation" "public" {
     count = length(var.availability_zones)
     subnet_id = aws_subnet.public[count.index].id
     route_table_id = aws_route_table.public.id
+}
+
+resource "aws_route_table" "web" {
+    count = length(var.availability_zones)
+    vpc_id = aws_vpc.main.id 
+
+    route {
+        cidr_block = "0.0.0.0/0"
+        nat_gateway_id = aws_nat_gateway.main[count.index].id
+    }
+}
+
+resource "aws_route_table_assiociation" "web" {
+    count = length(var.availability_zones)
+    subnet_id = aws_subnet.web[count.index].id
+    route_table_id = aws_route_table.web[count.index].id
+}
+
+resource "aws_route_table" "app" {
+    count = length(var.availability_zones)
+    vpc_id = aws_vpc.main.id 
+
+    route {
+        cidr_block = "0.0.0.0/0"
+        nat_gateway_id = aws_nat_gateway.main[count.index].id
+    }
+}
+
+resource "aws_route_table_assiociation" "app" {
+    count = length(var.availability_zones)
+    subnet_id = aws_subnet.app[count.index].id
+    route_table_id = aws_route_table.app[count.index].id
+}
+
+# Database 
+
+resource "aws_route_table" "database" {
+    count = length(var.availability_zones)
+    vpc_id = aws_vpc.main.id      
+}
+
+resource "aws_route_table_assiociation" "app" {
+    count = length(var.availability_zones)
+    subnet_id = aws_subnet.database[count.index].id
+    route_table_id = aws_route_table.database[count.index].id
 }
