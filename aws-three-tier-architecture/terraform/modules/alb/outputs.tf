@@ -10,3 +10,4 @@ output "internal_alb_dns" {
 output "internal_target_group_arn" {
     value = aws_lb.target_group.app_arn
 }
+
